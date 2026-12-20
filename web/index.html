@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>VESPER OS v20 — Sovereign AI Operating System</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#030712" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-bar">
+    <div class="brand-wrap">
+      <svg class="hex-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" stroke="#00e5ff" stroke-width="3" fill="rgba(0,229,255,0.08)"/>
+        <polygon points="32,14 48,23 48,41 32,50 16,41 16,23" stroke="#a78bfa" stroke-width="2" fill="none"/>
+        <line x1="32" y1="4" x2="32" y2="60" stroke="#00e5ff" stroke-opacity="0.45" stroke-width="1.5"/>
+        <line x1="8" y1="18" x2="56" y2="46" stroke="#a78bfa" stroke-opacity="0.45" stroke-width="1.5"/>
+        <line x1="56" y1="18" x2="8" y2="46" stroke="#00e5ff" stroke-opacity="0.45" stroke-width="1.5"/>
+        <circle cx="32" cy="32" r="5" fill="#00e5ff"/>
+      </svg>
+      <div>
+        <div class="brand-title">
+          VESPER OS v20 <span id="platBadge" class="plat-pill">SOVEREIGN</span>
+        </div>
+        <div class="status-strip" style="margin-top:4px;">
+          <span class="chip"><span id="statusDot" class="dot"></span> <span id="connStateText">READY</span></span>
+          <span class="chip" id="apiCountChip">🔑 0 APIs</span>
+          <button id="wakeChipBtn" class="chip" style="cursor:pointer;" onclick="toggleWakeWord()">🎙️ WAKE: ON</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <select id="personaSelect" onchange="switchPersonaUI(this.value)" aria-label="Persona">
+        <option value="vesper">🎭 VESPER Core</option>
+        <option value="jarvis">🤖 JARVIS</option>
+        <option value="tars">📐 TARS</option>
+        <option value="samantha">💬 Samantha</option>
+        <option value="kitt">🚗 KITT</option>
+        <option value="cortana">🎯 Cortana</option>
+        <option value="baymax">🩺 Baymax</option>
+      </select>
+      <select id="brainSelect" aria-label="AI Brain">
+        <option value="gemini">Gemini (Free)</option>
+        <option value="groq">Groq (Free · Fast)</option>
+        <option value="openrouter">OpenRouter (Free)</option>
+        <option value="ollama_local">Local Ollama (PC)</option>
+        <option value="ollama_uncensored">Ollama Uncensored</option>
+        <option value="claude">Claude</option>
+        <option value="openai">OpenAI GPT</option>
+        <option value="grok">Grok (OpenRouter)</option>
+        <option value="deepseek">DeepSeek R1</option>
+      </select>
+      <button id="voiceBtn" title="Voice Input">🎙️</button>
+      <button id="vesperSettingsBtn" class="accent-btn" onclick="window.VesperSettings && window.VesperSettings.open('apis')">⚙️ Settings</button>
+    </div>
+  </header>
+
+  <div id="safetyBanner">
+    <span id="safetyText">Safety confirmation required</span>
+    <div style="display:flex;gap:8px;">
+      <button style="background:#00e676;color:#04101c;font-weight:700;border:none;" onclick="sendMessage('yes')">👍 Yes</button>
+      <button style="background:#ff5252;color:#fff;font-weight:700;border:none;" onclick="sendMessage('no')">✊ No</button>
+    </div>
+  </div>
+
+  <div class="workspace-layout">
+    <!-- Desktop Vertical Navigation -->
+    <aside class="side-nav">
+      <div class="nav-section-lbl">Navigation // Core</div>
+      <button class="nav-item active" data-pane="core" onclick="switchPane('core')"><span>🌌</span> Neural Core</button>
+      <button class="nav-item" data-pane="arch3d" onclick="switchPane('arch3d')"><span>🦾</span> 3D Architect</button>
+      <button class="nav-item" data-pane="coder" onclick="switchPane('coder')"><span>💻</span> Auto Coder</button>
+      <button class="nav-item" data-pane="quantum" onclick="switchPane('quantum')"><span>⚛️</span> Quantum Lab</button>
+      <button class="nav-item" data-pane="vault" onclick="switchPane('vault')"><span>🔐</span> Local Vault</button>
+      <button class="nav-item" data-pane="mesh" onclick="switchPane('mesh')"><span>📡</span> Mesh & Shield</button>
+
+      <div class="side-footer">
+        <button class="nav-item" onclick="window.VesperSettings && window.VesperSettings.open('apis')"><span>📁</span> APIs Folder</button>
+        <button class="nav-item" onclick="window.VesperSettings && window.VesperSettings.open('hub')"><span>🖥️</span> Hub Pairing</button>
+      </div>
+    </aside>
+
+    <!-- Main Panes -->
+    <main class="panes">
+      <!-- 1. NEURAL CORE -->
+      <section id="pane-core" class="pane active">
+        <div class="core-grid">
+          <div class="glass-card core-hero">
+            <div class="card-head">
+              <span>Neural Core // Cognitive Agent</span>
+              <span style="color:var(--violet);">● LIVE</span>
+            </div>
+            <div class="orb-stage">
+              <canvas id="orbCanvas"></canvas>
+            </div>
+            <div class="listening-line">
+              <span id="coreStatusLine">🔊 READY // TAP SETTINGS → APIS TO CONNECT AI</span>
+              <button class="accent-btn" style="padding:3px 9px;font-size:10.5px;" onclick="window.VesperSettings && window.VesperSettings.open('apis')">📁 Open APIs</button>
+            </div>
+
+            <div class="quick-chips">
+              <button onclick="sendMessage('Hello Vesper, give me a quick status briefing')">⚡ Status</button>
+              <button onclick="switchPane('arch3d'); sendMessage('Vesper, build a 3D 6-DOF robotic arm')">🦾 3D Arm</button>
+              <button onclick="sendMessage('search web latest AI news today')">🔍 Web Search</button>
+              <button onclick="sendMessage('translate hello to telugu')">🌐 Telugu</button>
+            </div>
+
+            <div id="messages">
+              <div class="msg bot">
+                <b>VESPER OS v20</b> online. Tap <b>⚙️ Settings → 📁 APIs</b> to paste your free <b>Gemini</b>, <b>Groq</b>, or <b>OpenRouter</b> key — it saves encrypted on your device and works immediately.
+              </div>
+            </div>
+
+            <div class="composer">
+              <span class="prompt-prefix">[vesper] $</span>
+              <input id="chatInput" type="text" placeholder="Ask Vesper or run a command..." autocomplete="off" />
+              <button id="micInlineBtn" title="Speak" onclick="document.getElementById('voiceBtn').click()" style="border:none;background:transparent;color:var(--cyan);font-size:15px;">🎙️</button>
+              <button id="sendBtn" class="primary">Send</button>
+            </div>
+          </div>
+
+          <div class="core-side">
+            <div class="glass-card">
+              <div class="row-card">
+                <div class="row-left">
+                  <div class="icon-box green">🛡️</div>
+                  <div>
+                    <div class="row-title">SCAM SHIELD</div>
+                    <div id="scamSubtitle" class="row-sub ok">PROTECTED · 0 Threats</div>
+                  </div>
+                </div>
+                <label class="switch">
+                  <input id="scamToggle" type="checkbox" checked onchange="document.getElementById('scamSubtitle').textContent = this.checked ? 'PROTECTED · Active Guard' : 'PAUSED · Tap to enable'" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="glass-card" style="cursor:pointer;" onclick="window.VesperSettings && window.VesperSettings.open('hub')">
+              <div class="row-card">
+                <div class="row-left">
+                  <div class="icon-box">🖥️</div>
+                  <div>
+                    <div class="row-title">WINDOWS HOST SYNC</div>
+                    <div id="hubSyncSub" class="row-sub">STANDALONE MOBILE · Tap to pair PC</div>
+                  </div>
+                </div>
+                <span id="hubSyncBadge" class="chip">LOCAL</span>
+              </div>
+            </div>
+
+            <div class="glass-card violet" style="cursor:pointer;" onclick="window.VesperSettings && window.VesperSettings.open('apis')">
+              <div class="row-card">
+                <div class="row-left">
+                  <div class="icon-box violet">📁</div>
+                  <div>
+                    <div class="row-title">API VAULT FOLDER</div>
+                    <div id="vaultCardSub" class="row-sub">Paste Gemini, Groq, OpenRouter, Tavily keys</div>
+                  </div>
+                </div>
+                <button class="accent-btn" style="padding:5px 10px;">Manage</button>
+              </div>
+            </div>
+
+            <div class="mini-grid">
+              <div class="glass-card" style="cursor:pointer;" onclick="switchPane('arch3d')">
+                <div class="card-head" style="margin-bottom:6px;"><span>3D ARM SYNC</span><span style="color:var(--cyan);">OPEN ↗</span></div>
+                <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
+                  Interactive 6-DOF wireframe, Air Gestures, Explode, STL/OBJ/DXF/SCAD exports.
+                </div>
+              </div>
+
+              <div class="glass-card">
+                <div class="card-head" style="margin-bottom:6px;"><span>TELEMETRY</span><span>LOCAL</span></div>
+                <div class="meter">
+                  <div class="meter-lbl"><span>NEURAL</span><span id="mNeuralVal">38%</span></div>
+                  <div class="meter-track"><div id="mNeuralBar" class="meter-fill" style="width:38%"></div></div>
+                </div>
+                <div class="meter">
+                  <div class="meter-lbl"><span>APIS LIVE</span><span id="mApiVal">0/5</span></div>
+                  <div class="meter-track"><div id="mApiBar" class="meter-fill violet" style="width:12%"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card" id="androidControlsCard">
+              <div class="card-head"><span>DEVICE QUICK ACTIONS</span><span>ANDROID</span></div>
+              <div class="quick-bar">
+                <button onclick="nativeDeviceAction('flashlight_on')">🔦 Torch On</button>
+                <button onclick="nativeDeviceAction('flashlight_off')">🌑 Torch Off</button>
+                <button onclick="switchPane('mesh')">🛡️ Scan SMS</button>
+                <button onclick="window.VesperSettings && window.VesperSettings.open('apis')">🔑 Add Keys</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 3D ARCHITECT & REALISTIC PBR STUDIO -->
+      <section id="pane-arch3d" class="pane">
+        <div class="glass-card" style="padding:10px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <input id="studio3dInput" type="text" placeholder="Build anything (e.g. fighter jet) or edit (remove wing / add thrusters)..." style="flex:1;min-width:170px;" onkeydown="if(event.key==='Enter') window.VesperStudio3D && window.VesperStudio3D.runPromptBar('auto')" />
+            <button class="primary" onclick="window.VesperStudio3D && window.VesperStudio3D.runPromptBar('auto')">✨ Build / Edit</button>
+            <button class="accent-btn" onclick="window.VesperStudio3D && window.VesperStudio3D.runPromptBar('tripo')" title="Optional Pro Sculpted .GLB via Tripo3D API">🗿 .GLB</button>
+          </div>
+          <div class="quick-bar">
+            <button data-rmode="realistic" class="active" onclick="window.VesperStudio3D && window.VesperStudio3D.setRenderMode('realistic')">💎 Realistic PBR</button>
+            <button data-rmode="hologram" onclick="window.VesperStudio3D && window.VesperStudio3D.setRenderMode('hologram')">✨ Hologram</button>
+            <button data-rmode="blueprint" onclick="window.VesperStudio3D && window.VesperStudio3D.setRenderMode('blueprint')">📐 Blueprint</button>
+            <button class="accent-btn" onclick="window.VesperStudio3D && window.VesperStudio3D.renderOriginalRealisticPhoto()">📸 Original Real View</button>
+            <button id="rotToggleBtn" class="active" onclick="window.VesperStudio3D && window.VesperStudio3D.toggleRotate()">🔄 Spin</button>
+            <button onclick="window.VesperStudio3D && window.VesperStudio3D.undo()">↩️ Undo</button>
+            <button id="gestureBtn" onclick="toggleGestures()">🖐️ Gestures</button>
+          </div>
+        </div>
+
+        <div class="holo-wrap">
+          <div id="threeViewport" style="width:100%;height:100%;"></div>
+          <canvas id="holoCanvas" style="display:none;"></canvas>
+          <video id="gestureCam" playsinline muted></video>
+          <div class="hud-badge" id="hudBadge">VESPER 3D PBR Studio · Tap any part to inspect</div>
+        </div>
+
+        <div class="glass-card" style="padding:10px 12px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
+            <span style="font-size:11.5px;font-weight:700;color:#7dd3fc;">💥 3D Explode: <span id="explodeVal">0%</span></span>
+            <input id="explodeSlider" type="range" min="0" max="100" value="0" style="flex:1;min-width:130px;accent-color:#00e5ff;padding:0;border:none;background:transparent;" oninput="window.VesperStudio3D && window.VesperStudio3D.setExplode(this.value)" />
+            <div class="quick-bar">
+              <button onclick="window.VesperStudio3D && window.VesperStudio3D.loadPreset('arm')">🦾 Arm</button>
+              <button onclick="window.VesperStudio3D && window.VesperStudio3D.loadPreset('humanoid')">🤖 Mech</button>
+              <button onclick="window.VesperStudio3D && window.VesperStudio3D.loadPreset('drone')">🚁 Drone</button>
+              <button onclick="window.VesperStudio3D && window.VesperStudio3D.loadPreset('hypercar')">🏎️ Car</button>
+            </div>
+          </div>
+          <div id="partInspectorBox" style="padding:8px 10px;border-radius:10px;background:rgba(4,10,22,0.72);border:1px solid rgba(0,229,255,0.2);"></div>
+        </div>
+
+        <div class="glass-card" style="padding:10px 12px;">
+          <div class="card-head" style="margin-bottom:8px;">
+            <span>🧩 Part-by-Part Inspector Tree</span>
+            <span id="partsCountBadge" class="chip">0 PARTS</span>
+          </div>
+          <div id="partsTreeList" class="parts-tree"></div>
+        </div>
+      </section>
+
+      <!-- 3. AUTO CODER -->
+      <section id="pane-coder" class="pane">
+        <div class="glass-card">
+          <div class="card-head"><span>💻 Autonomous Multi-Language Coder</span><span>HUB / CLOUD</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <select id="coderLangSelect">
+              <option value="python">Python</option>
+              <option value="kotlin">Kotlin</option>
+              <option value="javascript">JS / TS</option>
+              <option value="c++">C++20</option>
+              <option value="rust">Rust</option>
+              <option value="go">Go</option>
+            </select>
+            <input id="coderObjInput" type="text" placeholder="Describe app, script, or tool to build..." style="flex:1;min-width:180px;">
+            <button class="primary" onclick="runAgenticCoder()">Build</button>
+          </div>
+          <div class="quick-bar">
+            <button onclick="switchPane('core'); sendMessage('check toolchains')">🛠️ Toolchains</button>
+            <button onclick="switchPane('core'); sendMessage('simulate physics and export urdf')">🦾 URDF + PCB</button>
+            <button onclick="switchPane('core'); sendMessage('swarm design a solar smart home')">🐝 Swarm</button>
+            <button onclick="switchPane('core'); sendMessage('create 20 minute 3d cinematic video about future AI robotics city')">🎬 3D Cinema</button>
+            <button onclick="switchPane('core'); sendMessage('generate soundtrack cyber sci fi')">🎵 3D Audio</button>
+            <button onclick="switchPane('core'); sendMessage('run self heal')">🩺 Self-Heal</button>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="card-head"><span>Generated Robotics / Firmware Preview</span><span>ROS2</span></div>
+          <pre class="code-box">class VesperRos2Controller:
+    def __init__(self, robot="vesper_6dof_arm"):
+        self.joints = [0.0] * 6
+
+    def step(self, t):
+        import math
+        self.joints = [round(math.sin(t + i * 0.5) * 0.75, 3) for i in range(6)]
+        return {"robot": "vesper_6dof_arm", "joints_rad": self.joints}</pre>
+        </div>
+      </section>
+
+      <!-- 4. QUANTUM & MATERIALS -->
+      <section id="pane-quantum" class="pane">
+        <div class="two-col">
+          <div class="glass-card">
+            <div class="card-head"><span>⚛️ 2-Qubit Quantum Circuit Simulator</span><span>OFFLINE</span></div>
+            <div class="quick-bar" style="margin-bottom:10px;">
+              <button onclick="runLocalQuantum('bell')">Bell State (H+CNOT)</button>
+              <button onclick="runLocalQuantum('super')">Superposition (H0,H1)</button>
+              <button onclick="runLocalQuantum('flip')">Bit Flip (X0)</button>
+            </div>
+            <div id="qProbsBox"></div>
+            <pre id="qasmOut" class="code-box" style="margin-top:10px;"></pre>
+          </div>
+          <div class="glass-card">
+            <div class="card-head"><span>🧪 Materials & Symbolic Math</span><span>QUICK RUN</span></div>
+            <div class="quick-bar">
+              <button onclick="switchPane('core'); sendMessage('molar mass LiFePO4')">LiFePO4 Molar Mass</button>
+              <button onclick="switchPane('core'); sendMessage('recommend materials robotics')">Robotics Materials</button>
+              <button onclick="switchPane('core'); sendMessage('verify math sqrt(144) + 2^8')">Verify Math</button>
+              <button onclick="switchPane('core'); sendMessage('decode obd P0300')">🚗 OBD P0300</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. LOCAL VAULT -->
+      <section id="pane-vault" class="pane">
+        <div class="glass-card">
+          <div class="card-head"><span>📚 Local RAG Citation Search</span><span>SQLITE</span></div>
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <input id="ragQueryInput" type="text" placeholder="Search indexed docs & code..." style="flex:1;">
+            <button class="primary" onclick="runRagInspector()">Search</button>
+          </div>
+          <div id="ragResultsBox" style="font-size:12px;color:#b8d0e8;"></div>
+          <div class="quick-bar" style="margin-top:10px;">
+            <button onclick="switchPane('core'); sendMessage('index my docs')">📥 Index Docs</button>
+            <button onclick="switchPane('core'); sendMessage('backup vault')">💾 Encrypted Backup</button>
+            <button onclick="switchPane('core'); sendMessage('verify audit ledger')">🔐 Verify Audit Chain</button>
+            <button onclick="switchPane('core'); sendMessage('run sleep cycle')">🌙 Sleep Consolidate</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. MESH & SCAM SHIELD -->
+      <section id="pane-mesh" class="pane">
+        <div class="two-col">
+          <div class="glass-card">
+            <div class="card-head"><span>🛡️ Offline Scam & OTP Shield</span><span>ON-DEVICE</span></div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <input id="meshScamSender" type="text" placeholder="Sender (e.g. +91-Unknown)" />
+              <input id="meshScamBody" type="text" placeholder="Paste suspicious SMS / WhatsApp message..." />
+              <button class="primary" onclick="runMeshScamScan()">Scan Message Offline</button>
+              <div id="meshScamOut" style="font-size:12px;color:#93c5fd;"></div>
+            </div>
+          </div>
+          <div class="glass-card">
+            <div class="card-head"><span>🖥️ LAN Compute Cluster & Pairing</span><span>MESH</span></div>
+            <div class="quick-bar" style="margin-bottom:8px;">
+              <button onclick="refreshClusterAndPairing()">🔄 Refresh Nodes</button>
+              <button onclick="window.VesperSettings && window.VesperSettings.open('hub')">⚙️ Set Hub IP</button>
+              <button onclick="switchPane('core'); sendMessage('offgrid send VESPER node online')">📡 LoRa Packet</button>
+            </div>
+            <pre id="clusterPairingOut" class="code-box">Standalone Android mode active. Tap "Set Hub IP" to pair a Windows/Termux hub over LAN.</pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Android / Mobile Floating Glass Bottom Dock -->
+  <nav class="mobile-dock" aria-label="Workspace Navigation">
+    <button class="dock-btn active" data-pane="core" onclick="switchPane('core')"><span class="di">🌌</span><span>Core</span></button>
+    <button class="dock-btn" data-pane="arch3d" onclick="switchPane('arch3d')"><span class="di">🦾</span><span>3D</span></button>
+    <button class="dock-btn" data-pane="coder" onclick="switchPane('coder')"><span class="di">💻</span><span>Code</span></button>
+    <button class="dock-btn" data-pane="quantum" onclick="switchPane('quantum')"><span class="di">⚛️</span><span>Quantum</span></button>
+    <button class="dock-btn" data-pane="vault" onclick="switchPane('vault')"><span class="di">🔐</span><span>Vault</span></button>
+    <button class="dock-btn" data-pane="mesh" onclick="switchPane('mesh')"><span class="di">📡</span><span>Mesh</span></button>
+  </nav>
+</div>
+
+<script src="./gestures.js"></script>
+<script src="./webxr_holo.js"></script>
+<script src="./app.js"></script>
+<script src="./studio3d.js"></script>
+<script src="./api-settings.js"></script>
+</body>
+</html>

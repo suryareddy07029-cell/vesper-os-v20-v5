@@ -1,0 +1,9 @@
+{
+  "name": "VESPER OS v3 — Holographic AI",
+  "short_name": "VESPER",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#040811",
+  "theme_color": "#00e5ff",
+  "icons": []
+}

@@ -1,0 +1,19 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+httpx>=0.27.0
+pydantic>=2.9.0
+python-dotenv>=1.0.1
+psutil>=6.0.0
+python-multipart>=0.0.12
+websockets>=13.0
+# Windows offline voice, wake-word, vision & desktop automation:
+# pyttsx3>=2.98
+# faster-whisper>=1.0.3
+# openwakeword>=0.6.0
+# sounddevice>=0.5.1
+# numpy>=1.26.0
+# pyautogui>=0.9.54
+# pillow>=10.4.0
+# Optional cloud/YouTube resumable upload:
+# google-api-python-client>=2.150.0
+# google-auth-oauthlib>=1.2.1

@@ -1,0 +1,9 @@
+.env
+data/api_keys.json
+data/*.db
+client_secret.json
+.venv/
+__pycache__/
+*.pyc
+mobile_android/.gradle/
+mobile_android/app/build/
