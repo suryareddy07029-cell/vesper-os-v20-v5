@@ -1303,7 +1303,7 @@ async def manifest():
 
 @app.get("/{asset_name}")
 async def root_web_asset(asset_name: str):
-    allowed = {"styles.css", "app.js", "gestures.js", "webxr_holo.js", "api-settings.js", "sw.js"}
+    allowed = {"styles.css", "app.js", "studio3d.js", "pattern_engine.js", "quant_pro.js", "trading_studio.js", "gestures.js", "webxr_holo.js", "api-settings.js", "sw.js"}
     if asset_name in allowed and (WEB_DIR / asset_name).exists():
         return FileResponse(WEB_DIR / asset_name)
     raise HTTPException(status_code=404, detail="Not found")

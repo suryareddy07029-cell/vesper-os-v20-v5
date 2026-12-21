@@ -65,6 +65,11 @@
         { key: "MCP_SERVER_URL", label: "MCP Server URL", type: "url", placeholder: "http://127.0.0.1:8080/mcp", badge: "Optional" },
         { key: "MCP_API_KEY", label: "MCP API Key", type: "secret", placeholder: "Bearer token", badge: "Optional" },
         { key: "ALPACA_API_KEY", label: "Alpaca Paper Key", type: "secret", placeholder: "PK...", badge: "Paper" },
+        { key: "FINNHUB_API_KEY", label: "Finnhub Real-Time Key", type: "secret", placeholder: "Optional", url: "https://finnhub.io/docs/api", badge: "Free tier" },
+        { key: "TWELVEDATA_API_KEY", label: "Twelve Data Market Key", type: "secret", placeholder: "Optional", url: "https://twelvedata.com/", badge: "Free tier" },
+        { key: "ALPHAVANTAGE_API_KEY", label: "Alpha Vantage Key", type: "secret", placeholder: "Optional", url: "https://www.alphavantage.co/", badge: "Free tier" },
+        { key: "ZERODHA_KITE_API_KEY", label: "Zerodha Kite Connect Key", type: "secret", placeholder: "Optional (NSE/Options)", url: "https://zerodha.com/products/api/", badge: "India NSE" },
+        { key: "ANGELONE_SMARTAPI_KEY", label: "Angel One SmartAPI Key", type: "secret", placeholder: "Optional (NSE/BSE)", url: "https://smartapi.angelbroking.com/", badge: "India Free" },
         { key: "ALPACA_SECRET_KEY", label: "Alpaca Secret Key", type: "secret", placeholder: "Secret key", badge: "Paper" },
         { key: "ALPACA_BASE_URL", label: "Alpaca Base URL", type: "url", placeholder: "https://paper-api.alpaca.markets", default: "https://paper-api.alpaca.markets" },
       ],
@@ -448,7 +453,31 @@
         renderPane();
       };
     } else {
+      let perms = { mic: false, accessibility: false, overlay: false, battery: false, service: false };
+      if (isAndroid() && window.VesperNative.getSystemPermissionsJson) {
+        try { perms = JSON.parse(window.VesperNative.getSystemPermissionsJson()); } catch {}
+      }
+      const badge = (ok) => `<span class="vs-status ${ok ? "on" : "off"}">${ok ? "● ENABLED" : "○ SETUP"}</span>`;
       pane.innerHTML = `
+        <div class="vs-card">
+          <div class="vs-card-top">
+            <b>🌍 Always-On Everywhere & Navigation Gestures</b>
+            ${badge(perms.service && perms.accessibility)}
+          </div>
+          <span class="vs-msg">Enable these 3 Android permissions once so VESPER responds on Home Screen, Lock Screen, and inside any app — and controls Back, Home, Recents, Scroll, Swipe & Tap gestures.</span>
+          <div class="vs-row" style="justify-content:space-between;padding-top:4px;">
+            <span>1. Navigation Gestures (Accessibility)</span>
+            <div class="vs-row">${badge(perms.accessibility)} <button class="vs-btn primary" onclick="window.VesperNative && window.VesperNative.openAccessibilitySettings && window.VesperNative.openAccessibilitySettings()">Enable ↗</button></div>
+          </div>
+          <div class="vs-row" style="justify-content:space-between;">
+            <span>2. Floating HUD Pill (Any Screen)</span>
+            <div class="vs-row">${badge(perms.overlay)} <button class="vs-btn" onclick="window.VesperNative && window.VesperNative.openOverlaySettings && window.VesperNative.openOverlaySettings()">Enable ↗</button></div>
+          </div>
+          <div class="vs-row" style="justify-content:space-between;">
+            <span>3. Unrestricted Battery (Never Sleep)</span>
+            <div class="vs-row">${badge(perms.battery)} <button class="vs-btn" onclick="window.VesperNative && window.VesperNative.openBatterySettings && window.VesperNative.openBatterySettings()">Allow ↗</button></div>
+          </div>
+        </div>
         <div class="vs-card">
           <b>🛡️ Offline Scam Shield Tester</b>
           <span class="vs-msg">Runs your Android Kotlin ScamShield engine offline (or JS fallback in browser).</span>
@@ -591,6 +620,12 @@
   async function directStandaloneChat(text) {
     const localHit = handleInstantLocalCommand(text);
     if (localHit) return localHit;
+    if (window.VesperTrade && typeof window.VesperTrade.handleCommand === "function") {
+      const tradeHit = await window.VesperTrade.handleCommand(text);
+      if (tradeHit && tradeHit.message) {
+        return { reply: tradeHit.message, provider: "vesper_quant_trade" };
+      }
+    }
     if (window.VesperStudio3D && typeof window.VesperStudio3D.handleCommand === "function") {
       const studioHit = await window.VesperStudio3D.handleCommand(text);
       if (studioHit && studioHit.message) {

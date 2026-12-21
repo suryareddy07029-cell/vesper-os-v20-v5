@@ -72,6 +72,7 @@
       <div class="nav-section-lbl">Navigation // Core</div>
       <button class="nav-item active" data-pane="core" onclick="switchPane('core')"><span>🌌</span> Neural Core</button>
       <button class="nav-item" data-pane="arch3d" onclick="switchPane('arch3d')"><span>🦾</span> 3D Architect</button>
+      <button class="nav-item" data-pane="trade" onclick="switchPane('trade')"><span>📈</span> AI Trading</button>
       <button class="nav-item" data-pane="coder" onclick="switchPane('coder')"><span>💻</span> Auto Coder</button>
       <button class="nav-item" data-pane="quantum" onclick="switchPane('quantum')"><span>⚛️</span> Quantum Lab</button>
       <button class="nav-item" data-pane="vault" onclick="switchPane('vault')"><span>🔐</span> Local Vault</button>
@@ -248,6 +249,124 @@
         </div>
       </section>
 
+      <!-- 2B. AI QUANT & REAL-TIME MULTI-MARKET TRADING TERMINAL -->
+      <section id="pane-trade" class="pane">
+        <div class="glass-card" style="padding:10px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <input id="tradeSymbolInput" type="text" placeholder="Any symbol: BTCUSDT, RELIANCE.NS, ^NSEI, AAPL, GC=F, USDINR=X" style="flex:1;min-width:170px;" onkeydown="if(event.key==='Enter') window.VesperTrade && window.VesperTrade.searchSymbol()" />
+            <button class="primary" onclick="window.VesperTrade && window.VesperTrade.searchSymbol()">🔎 Load</button>
+            <button id="tradeAlertBtn" onclick="window.VesperTrade && window.VesperTrade.toggleVoiceAlerts()">🔕 Alerts: OFF</button>
+          </div>
+          <div id="tradeWatchlist" class="quick-bar" style="margin-bottom:8px;"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <div class="quick-bar">
+              <button data-tf="1m" class="active" onclick="window.VesperTrade && window.VesperTrade.setTimeframe('1m')">1m</button>
+              <button data-tf="5m" onclick="window.VesperTrade && window.VesperTrade.setTimeframe('5m')">5m</button>
+              <button data-tf="15m" onclick="window.VesperTrade && window.VesperTrade.setTimeframe('15m')">15m</button>
+              <button data-tf="1h" onclick="window.VesperTrade && window.VesperTrade.setTimeframe('1h')">1h</button>
+              <button data-tf="1d" onclick="window.VesperTrade && window.VesperTrade.setTimeframe('1d')">1D</button>
+            </div>
+            <span id="tradeFeedBadge" class="chip">🟡 CONNECTING...</span>
+          </div>
+        </div>
+
+        <div class="glass-card" style="padding:10px;">
+          <div id="tradeStatusLine" style="font-size:11.5px;color:#7dd3fc;margin-bottom:6px;font-family:ui-monospace,monospace;">Loading live market feed...</div>
+          <div style="height:245px;width:100%;border-radius:12px;overflow:hidden;border:1px solid rgba(0,229,255,0.22);">
+            <canvas id="tradeCanvas" style="width:100%;height:100%;display:block;"></canvas>
+          </div>
+          <div style="font-size:10px;color:#84a1c0;margin-top:5px;">Overlays: <span style="color:#00e5ff;">EMA9</span> · <span style="color:#ffb300;">EMA21</span> · <span style="color:#a78bfa;">VWAP</span> · <span style="color:#fff;">Kalman</span> · Bollinger Band · SMC OB · TP1/SL</div>
+        </div>
+
+        <div class="glass-card violet" id="tradeVerdictBox" style="padding:12px;"></div>
+
+        <div class="glass-card" style="padding:10px 12px;">
+          <div class="card-head" style="margin-bottom:6px;">
+            <span>🕯️ Live Candlestick Patterns</span>
+            <button class="accent-btn" style="padding:4px 9px;font-size:11px;" onclick="window.VesperTrade && window.VesperTrade.askAiQuantBrief()">🧠 Ask AI Quant</button>
+          </div>
+          <div id="tradePatternsBox" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
+          <div style="font-size:10.5px;color:#7dd3fc;font-weight:700;margin-bottom:5px;letter-spacing:0.6px;">📐 CHART & HARMONIC XABCD PATTERNS</div>
+          <div id="tradeChartPatternsBox" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
+          <div id="tradeFibPivotBox" style="margin-bottom:8px;"></div>
+          <div id="tradeAiBriefBox" style="font-size:12px;color:#d6e9ff;line-height:1.48;background:rgba(4,10,22,0.7);padding:8px 10px;border-radius:10px;border:1px solid rgba(0,229,255,0.16);">Tap "Ask AI Quant" for a spoken AI breakdown of live candles, SMC, Kalman & Hurst regime.</div>
+        </div>
+
+        <div class="glass-card" style="padding:10px 12px;">
+          <div class="card-head" style="margin-bottom:8px;"><span>⚡ Multi-Algorithm Signals (Classic · SMC · Quant)</span></div>
+          <div id="tradeSignalsGrid" class="sig-grid"></div>
+        </div>
+
+        <div class="glass-card" style="padding:10px 12px;">
+          <div class="card-head" style="margin-bottom:6px;">
+            <span>📊 Live Order Flow (L2 DOM · CVD · Whale Walls)</span>
+          </div>
+          <div id="tradeOrderFlowBox"></div>
+        </div>
+
+        <div class="glass-card" style="padding:10px 12px;">
+          <div class="card-head" style="margin-bottom:6px;">
+            <span>⚡ Crypto Derivatives Flow (Funding · Open Interest · Squeeze Radar)</span>
+          </div>
+          <div id="tradeDerivBox"><span style="font-size:11.5px;color:#84a1c0;">Loading Binance Futures funding & open interest...</span></div>
+        </div>
+
+        <div class="glass-card" style="padding:10px 12px;">
+          <div class="card-head" style="margin-bottom:6px;">
+            <span>📡 Multi-Symbol Watchlist Auto-Scanner</span>
+            <div style="display:flex;gap:5px;">
+              <button class="primary" style="padding:4px 9px;font-size:10.5px;" onclick="window.VesperTrade && window.VesperTrade.scanWatchlist(false)">Scan All</button>
+              <button id="tradeAutoScanBtn" style="padding:4px 8px;font-size:10.5px;" onclick="window.VesperTrade && window.VesperTrade.toggleAutoScan()">📡 Auto-Scan: OFF</button>
+            </div>
+          </div>
+          <div id="tradeScannerBox"><span style="font-size:11.5px;color:#84a1c0;">Tap "Scan All" to rank all 13 Crypto, NSE India, US, Gold & Forex markets by strongest Buy/Sell signal right now.</span></div>
+        </div>
+
+        <div class="glass-card" style="padding:10px 12px;">
+          <div class="card-head" style="margin-bottom:6px;">
+            <span>🏛️ Volume Profile (VPVR) & Options GEX / Max Pain</span>
+          </div>
+          <div id="tradeVpOptionsBox"></div>
+        </div>
+
+        <div class="glass-card" style="padding:10px 12px;">
+          <div class="card-head" style="margin-bottom:6px;">
+            <span>🔥 Multi-Timeframe (MTF) & Walk-Forward Backtester</span>
+            <div style="display:flex;gap:5px;">
+              <button class="accent-btn" style="padding:4px 8px;font-size:10.5px;" onclick="window.VesperTrade && window.VesperTrade.runMtf()">Scan MTF</button>
+              <button class="accent-btn" style="padding:4px 8px;font-size:10.5px;" onclick="window.VesperTrade && window.VesperTrade.runBacktest()">Backtest</button>
+            </div>
+          </div>
+          <div id="tradeMtfBox" style="margin-bottom:8px;"><span style="font-size:11.5px;color:#84a1c0;">Tap "Scan MTF" to score 1m, 5m, 15m, 1h & 1D simultaneously.</span></div>
+          <div id="tradeBacktestBox"><span style="font-size:11.5px;color:#84a1c0;">Tap "Backtest" to replay this exact algorithm across historical candles with fees & slippage.</span></div>
+        </div>
+
+        <div class="glass-card violet" style="padding:10px 12px;">
+          <div class="card-head" style="margin-bottom:6px;">
+            <span>🤖 4-Agent AI Debate Committee & News Radar</span>
+            <div style="display:flex;gap:5px;">
+              <button style="padding:4px 8px;font-size:10.5px;" onclick="window.VesperTrade && window.VesperTrade.scanNews()">📰 News</button>
+              <button class="primary" style="padding:4px 9px;font-size:10.5px;" onclick="window.VesperTrade && window.VesperTrade.runCommittee()">⚖️ Debate</button>
+            </div>
+          </div>
+          <div id="tradeNewsBox" style="margin-bottom:8px;"></div>
+          <div id="tradeCommitteeBox" style="font-size:11.5px;color:#b8d0e8;">Tap "Debate" to have Bull, Bear, Macro & Risk Manager AI agents stress-test this trade.</div>
+        </div>
+
+        <div class="glass-card" style="padding:10px 12px;">
+          <div class="card-head" style="margin-bottom:8px;">
+            <span>💼 Paper Trading & Auto-Risk Engine</span>
+            <button id="tradeTrailBtn" style="padding:4px 8px;font-size:10.5px;" onclick="window.VesperQuantPro && window.VesperQuantPro.toggleTrailing()">🛡️ Trail SL: ON</button>
+            <div style="display:flex;gap:6px;">
+              <button style="background:#00e676;color:#03111f;font-weight:800;border:none;" onclick="window.VesperTrade && window.VesperTrade.paperOrder('BUY')">▲ Paper BUY</button>
+              <button style="background:#ff5252;color:#fff;font-weight:800;border:none;" onclick="window.VesperTrade && window.VesperTrade.paperOrder('SELL')">▼ Paper SELL</button>
+            </div>
+          </div>
+          <div id="tradePaperBox"></div>
+          <div style="font-size:10px;color:#7f9bb8;margin-top:8px;">⚠️ Quantitative signals & AI analysis are for research/decision support only — no algorithm guarantees profits in live markets.</div>
+        </div>
+      </section>
+
       <!-- 3. AUTO CODER -->
       <section id="pane-coder" class="pane">
         <div class="glass-card">
@@ -359,6 +478,7 @@
   <nav class="mobile-dock" aria-label="Workspace Navigation">
     <button class="dock-btn active" data-pane="core" onclick="switchPane('core')"><span class="di">🌌</span><span>Core</span></button>
     <button class="dock-btn" data-pane="arch3d" onclick="switchPane('arch3d')"><span class="di">🦾</span><span>3D</span></button>
+    <button class="dock-btn" data-pane="trade" onclick="switchPane('trade')"><span class="di">📈</span><span>Trade</span></button>
     <button class="dock-btn" data-pane="coder" onclick="switchPane('coder')"><span class="di">💻</span><span>Code</span></button>
     <button class="dock-btn" data-pane="quantum" onclick="switchPane('quantum')"><span class="di">⚛️</span><span>Quantum</span></button>
     <button class="dock-btn" data-pane="vault" onclick="switchPane('vault')"><span class="di">🔐</span><span>Vault</span></button>
@@ -370,6 +490,9 @@
 <script src="./webxr_holo.js"></script>
 <script src="./app.js"></script>
 <script src="./studio3d.js"></script>
+<script src="./pattern_engine.js"></script>
+<script src="./quant_pro.js"></script>
+<script src="./trading_studio.js"></script>
 <script src="./api-settings.js"></script>
 </body>
 </html>

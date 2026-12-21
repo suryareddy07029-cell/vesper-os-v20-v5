@@ -92,7 +92,7 @@ resizeCanvases();
 window.switchPane = function(paneId) {
   document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('active', p.id === 'pane-' + paneId));
   document.querySelectorAll('[data-pane]').forEach((b) => b.classList.toggle('active', b.dataset.pane === paneId));
-  setTimeout(() => { resizeCanvases(); if (window.VesperStudio3D) window.VesperStudio3D.resize(); }, 40);
+  setTimeout(() => { resizeCanvases(); if (window.VesperStudio3D) window.VesperStudio3D.resize(); if (window.VesperTrade) window.VesperTrade.resize(); }, 40);
 };
 
 if (canvas) {
@@ -358,6 +358,14 @@ window.__vesperVoiceEvent = function(type, payload) {
   if (type === 'listening') {
     orbPulse = 1.65;
     if (coreLine) coreLine.textContent = '🎙️ LISTENING... SPEAK NOW';
+    return;
+  }
+  if (type === 'bg_reply' && payload) {
+    try {
+      const obj = JSON.parse(payload);
+      if (obj.user) appendMsg('user', obj.user);
+      if (obj.reply) appendMsg('bot', obj.reply, 'ALWAYS-ON ANDROID AGENT');
+    } catch (_) {}
     return;
   }
   if (type === 'command' && payload && payload.trim()) {

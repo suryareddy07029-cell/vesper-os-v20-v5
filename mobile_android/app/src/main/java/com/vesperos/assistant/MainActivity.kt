@@ -2,11 +2,15 @@ package com.vesperos.assistant
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -26,8 +30,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.vesperos.assistant.agent.DeviceControlManager
+import com.vesperos.assistant.agent.VesperAccessibilityService
 import com.vesperos.assistant.agent.VesperForegroundService
-import com.vesperos.assistant.agent.VesperVoiceManager
 import com.vesperos.assistant.vault.SecureApiVault
 import org.json.JSONObject
 
@@ -35,21 +39,18 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var vault: SecureApiVault
     private lateinit var controls: DeviceControlManager
-    private lateinit var voiceManager: VesperVoiceManager
     private lateinit var webView: WebView
     private val localUiUrl = "file:///android_asset/vesper_ui/index.html"
     private var pageReady = false
+    private var pendingVoicePrompt: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         vault = SecureApiVault(this)
         controls = DeviceControlManager(this)
-        voiceManager = VesperVoiceManager(this) { eventType, payload ->
-            dispatchVoiceEventToWeb(eventType, payload)
-        }
+        pendingVoicePrompt = intent?.getStringExtra("vesper_voice_prompt")
 
-        // Draw dark background behind system bars & keep status/nav bar icons white
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val darkBg = Color.parseColor("#030712")
         @Suppress("DEPRECATION")
@@ -78,7 +79,7 @@ class MainActivity : AppCompatActivity() {
             perms.add(Manifest.permission.POST_NOTIFICATIONS)
         }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            runCatching { startForegroundService(Intent(this, VesperForegroundService::class.java)) }
+            startAlwaysOnService(intent?.getStringExtra("vesper_quick_mode"))
         } else {
             ActivityCompat.requestPermissions(this, perms.toTypedArray(), 1001)
         }
@@ -121,13 +122,11 @@ class MainActivity : AppCompatActivity() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
                     pageReady = true
-                    if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                        val quickMode = intent?.getStringExtra("vesper_quick_mode")
-                        if (!quickMode.isNullOrBlank()) {
-                            voiceManager.startCommandListening()
-                        } else if (voiceManager.isWakeEnabled()) {
-                            voiceManager.startWakeListening()
-                        }
+                    attachToService()
+                    val queued = pendingVoicePrompt
+                    if (!queued.isNullOrBlank()) {
+                        pendingVoicePrompt = null
+                        dispatchVoiceEventToWeb("command", queued)
                     }
                 }
 
@@ -147,7 +146,6 @@ class MainActivity : AppCompatActivity() {
 
         rootContainer.addView(webView)
 
-        // Push entire WebView cleanly below the notch/status bar and above the nav bar & keyboard
         ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, windowInsets ->
             val insets = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
@@ -163,9 +161,36 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) webView.goBack() else finish()
+                if (webView.canGoBack()) webView.goBack() else moveTaskToBack(true)
             }
         })
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val prompt = intent.getStringExtra("vesper_voice_prompt")
+        if (!prompt.isNullOrBlank() && pageReady) {
+            dispatchVoiceEventToWeb("command", prompt)
+        } else if (!prompt.isNullOrBlank()) {
+            pendingVoicePrompt = prompt
+        }
+    }
+
+    private fun startAlwaysOnService(quickMode: String? = null) {
+        val svcIntent = Intent(this, VesperForegroundService::class.java).apply {
+            if (quickMode == "voice" || quickMode == "voice_and_vision") {
+                action = VesperForegroundService.ACTION_LISTEN_NOW
+            }
+        }
+        runCatching { startForegroundService(svcIntent) }
+    }
+
+    private fun attachToService() {
+        VesperForegroundService.uiEventListener = { type, payload ->
+            dispatchVoiceEventToWeb(type, payload)
+        }
+        val on = VesperForegroundService.instance?.isWakeEnabled() ?: true
+        dispatchVoiceEventToWeb("wake_state", if (on) "on" else "off")
     }
 
     private fun dispatchVoiceEventToWeb(eventType: String, payload: String) {
@@ -174,18 +199,21 @@ class MainActivity : AppCompatActivity() {
         webView.post { webView.evaluateJavascript(js, null) }
     }
 
-    override fun onPause() {
-        super.onPause()
-        voiceManager.onHostPause()
-    }
-
     override fun onResume() {
         super.onResume()
-        if (pageReady) voiceManager.onHostResume()
+        VesperForegroundService.isMainUiForeground = true
+        if (pageReady) attachToService()
+    }
+
+    override fun onPause() {
+        // Do NOT stop voice! VesperForegroundService keeps listening on Home/Lock/Any Screen!
+        VesperForegroundService.isMainUiForeground = false
+        super.onPause()
     }
 
     override fun onDestroy() {
-        voiceManager.destroy()
+        VesperForegroundService.isMainUiForeground = false
+        VesperForegroundService.uiEventListener = null
         super.onDestroy()
     }
 
@@ -194,8 +222,7 @@ class MainActivity : AppCompatActivity() {
         if (requestCode == 1001 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         ) {
-            runCatching { startForegroundService(Intent(this, VesperForegroundService::class.java)) }
-            if (pageReady) voiceManager.startWakeListening()
+            startAlwaysOnService()
         }
     }
 
@@ -207,13 +234,74 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun getHubUrl(): String = vault.getHubUrl()
         @JavascriptInterface fun setHubUrl(url: String) = vault.setHubUrl(url)
 
-        // Native Voice + Wake Word + TTS Bridge
-        @JavascriptInterface fun startVoiceCommand() = voiceManager.startCommandListening()
-        @JavascriptInterface fun stopVoice() = voiceManager.stopListening()
-        @JavascriptInterface fun setWakeWordEnabled(enabled: Boolean) = voiceManager.setWakeEnabled(enabled)
-        @JavascriptInterface fun isWakeWordEnabled(): Boolean = voiceManager.isWakeEnabled()
-        @JavascriptInterface fun speak(text: String, lang: String) = voiceManager.speak(text, lang)
-        @JavascriptInterface fun stopSpeaking() = voiceManager.stopSpeaking()
+        // Always-On Background Voice + TTS Bridge (delegated to Foreground Service!)
+        @JavascriptInterface fun startVoiceCommand() {
+            val svc = VesperForegroundService.instance
+            if (svc != null) svc.startCommandListening() else startAlwaysOnService("voice")
+        }
+        @JavascriptInterface fun stopVoice() {
+            VesperForegroundService.instance?.stopListening()
+        }
+        @JavascriptInterface fun setWakeWordEnabled(enabled: Boolean) {
+            VesperForegroundService.instance?.setWakeEnabled(enabled)
+        }
+        @JavascriptInterface fun isWakeWordEnabled(): Boolean {
+            return VesperForegroundService.instance?.isWakeEnabled() ?: true
+        }
+        @JavascriptInterface fun speak(text: String, lang: String) {
+            VesperForegroundService.instance?.speak(text, lang)
+        }
+        @JavascriptInterface fun stopSpeaking() {
+            VesperForegroundService.instance?.stopSpeaking()
+        }
+
+        // System Permissions & Navigation Gestures Setup
+        @JavascriptInterface
+        fun getSystemPermissionsJson(): String {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            val micOk = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+            val accOk = VesperAccessibilityService.isEnabled()
+            val overlayOk = Settings.canDrawOverlays(this@MainActivity)
+            val batteryOk = pm.isIgnoringBatteryOptimizations(packageName)
+            val svcOk = VesperForegroundService.instance != null
+            return JSONObject()
+                .put("mic", micOk)
+                .put("accessibility", accOk)
+                .put("overlay", overlayOk)
+                .put("battery", batteryOk)
+                .put("service", svcOk)
+                .toString()
+        }
+
+        @JavascriptInterface
+        fun openAccessibilitySettings() {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+
+        @JavascriptInterface
+        fun openOverlaySettings() {
+            runCatching {
+                val i = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(i)
+            }
+        }
+
+        @JavascriptInterface
+        @SuppressLint("BatteryLife")
+        fun openBatterySettings() {
+            runCatching {
+                val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(i)
+            }.onFailure {
+                runCatching {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+        }
 
         @JavascriptInterface
         fun scanScamOffline(sender: String, body: String): String {
@@ -228,6 +316,12 @@ class MainActivity : AppCompatActivity() {
                     "flashlight_off" -> { controls.setFlashlight(false); "Flashlight turned OFF." }
                     "dnd_on" -> { controls.setDoNotDisturb(true); "Do Not Disturb enabled." }
                     "dnd_off" -> { controls.setDoNotDisturb(false); "Do Not Disturb disabled." }
+                    "nav_back" -> if (VesperAccessibilityService.instance?.goBack() == true) "Back" else "Enable Accessibility in Settings"
+                    "nav_home" -> if (VesperAccessibilityService.instance?.goHome() == true) "Home" else "Enable Accessibility in Settings"
+                    "nav_recents" -> if (VesperAccessibilityService.instance?.openRecents() == true) "Recents" else "Enable Accessibility in Settings"
+                    "nav_notifications" -> if (VesperAccessibilityService.instance?.openNotifications() == true) "Notifications" else "Enable Accessibility in Settings"
+                    "nav_screenshot" -> if (VesperAccessibilityService.instance?.takeScreenshotAction() == true) "Screenshot taken" else "Enable Accessibility in Settings"
+                    "nav_lock" -> if (VesperAccessibilityService.instance?.lockScreen() == true) "Locked" else "Enable Accessibility in Settings"
                     else -> "Unknown device action: $action"
                 }
             } catch (e: Exception) {
